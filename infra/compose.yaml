@@ -1,0 +1,46 @@
+# Local services for development (task T003, constitution XI: local-first).
+#
+#   docker compose -f infra/compose.yaml up -d     # start in the background
+#   python3 pipelines/check_services.py            # prints OK when both are up
+#   docker compose -f infra/compose.yaml down      # stop (data is kept)
+#   docker compose -f infra/compose.yaml down -v   # stop and delete the database data
+#
+# Ports are bound to 127.0.0.1 so only your own machine can reach them.
+# The default password is for this local, throwaway database only. Override any value with an
+# environment variable or a git-ignored `.env` file next to this file.
+
+name: auditwake
+
+services:
+  postgres:
+    # Postgres 18 with the pgvector extension preinstalled (needed later for vector search in 003).
+    # Version pinned on purpose; Dependabot (T006) proposes updates.
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-auditwake}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-auditwake-local}
+      POSTGRES_DB: ${POSTGRES_DB:-auditwake}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+ images keep data under /var/lib/postgresql/<version>, so mount the parent.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # pg_isready asks the server "are you accepting connections?"
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  jaeger:
+    # Jaeger v2 all-in-one: receives OpenTelemetry traces and shows them in a web UI (ADR-0004).
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"   # web UI
+      - "127.0.0.1:${OTLP_GRPC_PORT:-4317}:4317"     # OTLP over gRPC
+      - "127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318"     # OTLP over HTTP (what the app will use)
+    restart: unless-stopped
+
+volumes:
+  pgdata:

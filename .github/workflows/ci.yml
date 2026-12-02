@@ -26,8 +26,8 @@ jobs:
         run: uvx ruff@0.17.6 check .
       - name: Ruff format check
         run: uvx ruff@0.17.6 format --check .
-      - name: Rule tests
-        run: uvx pytest -q tests/unit/test_commit_rules.py
+      - name: Repo script tests
+        run: uvx pytest -q tests/unit
   naming:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

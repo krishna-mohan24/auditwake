@@ -10,7 +10,8 @@ These are the target commands; tasks create them.
 
 ## Steps
 
-1. `docker compose up -d` — starts Postgres and Jaeger (local trace viewer at http://localhost:16686).
+1. `make services-up` (same as `docker compose -f infra/compose.yaml up -d --wait`) — starts Postgres and
+   Jaeger (local trace viewer at http://localhost:16686), then prints `OK` when both answer.
 2. `uv sync` — installs locked dependencies.
 3. `uv run auditwake create-token --agent reader` and `--agent auditor` — prints each token once and
    writes only its hash to `config/agents.yaml`. Copy tokens into `.env` (git-ignored).
